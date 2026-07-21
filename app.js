@@ -81,6 +81,7 @@ const initialCustomers = [
 
 const state = {
   customers: [...initialCustomers],
+  trash: [],
   query: "",
   status: "all",
   tier: "all",
@@ -126,7 +127,13 @@ const elements = {
   statTotal: document.getElementById("statTotal"),
   statActive: document.getElementById("statActive"),
   statEnterprise: document.getElementById("statEnterprise"),
-  statFollow: document.getElementById("statFollow")
+  statFollow: document.getElementById("statFollow"),
+  statTrash: document.getElementById("statTrash"),
+  trashViewBtn: document.getElementById("trashViewBtn"),
+  trashDialog: document.getElementById("trashDialog"),
+  trashList: document.getElementById("trashList"),
+  trashEmpty: document.getElementById("trashEmpty"),
+  purgeExpiredBtn: document.getElementById("purgeExpiredBtn")
 };
 
 function getFilteredCustomers() {
@@ -153,6 +160,7 @@ function renderStats() {
   elements.statActive.textContent = state.customers.filter((item) => item.status === "活跃").length;
   elements.statEnterprise.textContent = state.customers.filter((item) => ["战略", "企业"].includes(item.tier)).length;
   elements.statFollow.textContent = state.customers.filter((item) => daysSince(item.lastFollow) >= 7).length;
+  elements.statTrash.textContent = state.trash.length;
 }
 
 function renderTable() {
@@ -300,7 +308,7 @@ function openDeleteConfirm(id) {
   const customer = findCustomer(id);
   if (!customer) return;
   state.deleteId = id;
-  elements.confirmText.textContent = `将删除「${customer.name} / ${customer.company}」。此操作用于原型演示，确认后会从当前列表移除。`;
+  elements.confirmText.textContent = `将「${customer.name} / ${customer.company}」移入回收站。客户会保留 30 天，期间可恢复；到期后才会永久删除。`;
   elements.confirmDialog.showModal();
 }
 
@@ -311,11 +319,70 @@ function deleteCustomer() {
     return;
   }
 
-  state.customers = state.customers.filter((customer) => customer.id !== state.deleteId);
+  const customer = findCustomer(state.deleteId);
+  if (!customer) return;
+  state.customers = state.customers.filter((item) => item.id !== state.deleteId);
+  state.trash = [
+    {
+      ...customer,
+      deletedAt: "2026-07-21",
+      purgeAt: "2026-08-20"
+    },
+    ...state.trash
+  ];
   state.deleteId = null;
   elements.confirmDialog.close();
   render();
-  showToast("客户已删除。", "success");
+  showToast("客户已移入回收站，30 天后才会永久删除。", "success");
+}
+
+function openTrash() {
+  renderTrash();
+  elements.trashDialog.showModal();
+}
+
+function renderTrash() {
+  elements.trashEmpty.hidden = state.trash.length > 0;
+  elements.trashList.hidden = state.trash.length === 0;
+  elements.trashList.innerHTML = state.trash.map((customer) => `
+    <article class="trash-item">
+      <div>
+        <strong>${escapeHtml(customer.name)} · ${escapeHtml(customer.company)}</strong>
+        <span>删除时间：${customer.deletedAt}，预计永久删除：${customer.purgeAt}</span>
+      </div>
+      <div class="trash-actions">
+        <button type="button" data-trash-action="restore" data-id="${customer.id}">恢复</button>
+        <button class="delete" type="button" data-trash-action="purge" data-id="${customer.id}">永久删除</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function restoreCustomer(id) {
+  const customer = state.trash.find((item) => item.id === id);
+  if (!customer) return;
+  const { deletedAt, purgeAt, ...restored } = customer;
+  state.trash = state.trash.filter((item) => item.id !== id);
+  state.customers = [restored, ...state.customers];
+  render();
+  renderTrash();
+  showToast("客户已从回收站恢复。", "success");
+}
+
+function purgeCustomer(id) {
+  state.trash = state.trash.filter((item) => item.id !== id);
+  render();
+  renderTrash();
+  showToast("客户已永久删除。", "success");
+}
+
+function purgeExpiredTrash() {
+  const before = state.trash.length;
+  state.trash = state.trash.filter((item) => item.purgeAt > "2026-07-21");
+  render();
+  renderTrash();
+  const removed = before - state.trash.length;
+  showToast(removed ? `已清理 ${removed} 条过期记录。` : "暂无过期记录需要清理。", "success");
 }
 
 function clearFilters() {
@@ -350,6 +417,7 @@ function applyStaleFollowFilter() {
 
 function resetData() {
   state.customers = [...initialCustomers];
+  state.trash = [];
   clearFilters();
   showToast("演示数据已重置。", "success");
 }
@@ -432,6 +500,14 @@ elements.staleFollowBtn.addEventListener("click", applyStaleFollowFilter);
 elements.emptyStateBtn.addEventListener("click", triggerEmptyState);
 elements.resetDataBtn.addEventListener("click", resetData);
 elements.confirmDeleteBtn.addEventListener("click", deleteCustomer);
+elements.trashViewBtn.addEventListener("click", openTrash);
+elements.purgeExpiredBtn.addEventListener("click", purgeExpiredTrash);
+elements.trashList.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-trash-action]");
+  if (!button) return;
+  if (button.dataset.trashAction === "restore") restoreCustomer(button.dataset.id);
+  if (button.dataset.trashAction === "purge") purgeCustomer(button.dataset.id);
+});
 elements.detailEditBtn.addEventListener("click", () => {
   const customer = findCustomer(state.detailId);
   elements.detailDialog.close();
@@ -448,6 +524,10 @@ document.querySelectorAll("[data-close-detail]").forEach((button) => {
 
 document.querySelectorAll("[data-close-confirm]").forEach((button) => {
   button.addEventListener("click", () => elements.confirmDialog.close());
+});
+
+document.querySelectorAll("[data-close-trash]").forEach((button) => {
+  button.addEventListener("click", () => elements.trashDialog.close());
 });
 
 render();

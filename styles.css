@@ -124,6 +124,7 @@ button {
 .modal-header,
 .modal-actions,
 .topbar-actions,
+.panel-actions,
 .filters,
 .empty-actions {
   display: flex;
@@ -139,6 +140,7 @@ button {
 }
 
 .topbar-actions,
+.panel-actions,
 .filters,
 .empty-actions {
   gap: 12px;
@@ -263,7 +265,7 @@ h3 {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -293,6 +295,10 @@ h3 {
 
 .stat-card.warning strong {
   color: var(--warning);
+}
+
+.stat-card.danger-soft strong {
+  color: var(--danger);
 }
 
 .panel {
@@ -477,6 +483,10 @@ tr:hover td {
   text-align: center;
 }
 
+.empty-state.compact {
+  padding: 28px 16px;
+}
+
 .empty-icon {
   display: grid;
   place-items: center;
@@ -567,6 +577,51 @@ tr:hover td {
   color: var(--muted);
 }
 
+.trash-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.trash-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.trash-item strong,
+.trash-item span {
+  display: block;
+}
+
+.trash-item span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.trash-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.trash-actions button {
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.trash-actions button.delete {
+  color: var(--danger);
+}
+
 .confirm-text {
   margin: 18px 0 0;
   color: var(--muted);
@@ -646,10 +701,18 @@ tr:hover td {
   }
 
   .topbar-actions,
+  .panel-actions,
   .topbar-actions .btn,
+  .panel-actions .btn,
   .filters label,
   .filters .btn {
     width: 100%;
+  }
+
+  .trash-item,
+  .trash-actions {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .nav-list {

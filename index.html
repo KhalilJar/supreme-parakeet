@@ -64,7 +64,12 @@
         <article class="stat-card warning">
           <span>待跟进</span>
           <strong id="statFollow">0</strong>
-          <small>7 天内未跟进</small>
+          <small>7 天及以上未跟进</small>
+        </article>
+        <article class="stat-card danger-soft">
+          <span>回收站</span>
+          <strong id="statTrash">0</strong>
+          <small>待永久删除</small>
         </article>
       </section>
 
@@ -74,7 +79,10 @@
             <h2>客户列表</h2>
             <p class="subtle">支持关键词搜索、状态筛选、等级筛选和快速查看详情。</p>
           </div>
-          <button id="emptyStateBtn" class="btn ghost" type="button">触发空状态</button>
+          <div class="panel-actions">
+            <button id="trashViewBtn" class="btn secondary" type="button">查看回收站</button>
+            <button id="emptyStateBtn" class="btn ghost" type="button">触发空状态</button>
+          </div>
         </div>
 
         <div class="filters" role="search">
@@ -237,7 +245,28 @@
     <p id="confirmText" class="confirm-text"></p>
     <div class="modal-actions">
       <button class="btn secondary" type="button" data-close-confirm>取消</button>
-      <button id="confirmDeleteBtn" class="btn danger" type="button">确认删除</button>
+      <button id="confirmDeleteBtn" class="btn danger" type="button">移入回收站</button>
+    </div>
+  </dialog>
+
+  <dialog id="trashDialog" class="modal detail-modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow danger">回收站</p>
+        <h2>已删除客户</h2>
+        <p class="subtle">客户会先保留 30 天，之后才会永久删除。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-trash aria-label="关闭">×</button>
+    </div>
+    <div id="trashList" class="trash-list"></div>
+    <div id="trashEmpty" class="empty-state compact" hidden>
+      <div class="empty-icon">∅</div>
+      <h3>回收站为空</h3>
+      <p>当前没有等待永久删除的客户。</p>
+    </div>
+    <div class="modal-actions">
+      <button id="purgeExpiredBtn" class="btn secondary" type="button">清理过期记录</button>
+      <button class="btn primary" type="button" data-close-trash>完成</button>
     </div>
   </dialog>
 
