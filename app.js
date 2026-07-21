@@ -1,0 +1,405 @@
+const initialCustomers = [
+  {
+    id: "c-1001",
+    name: "林夏",
+    company: "星河科技",
+    phone: "13800138000",
+    email: "linxia@xinghe.ai",
+    status: "活跃",
+    tier: "战略",
+    lastFollow: "2026-07-18",
+    owner: "陈安",
+    note: "重点客户，关注私有化部署与数据合规，预计本季度推进采购。",
+    timeline: ["2026-07-18 完成方案演示", "2026-07-12 收集安全审计要求", "2026-07-03 首次需求访谈"]
+  },
+  {
+    id: "c-1002",
+    name: "周辰",
+    company: "北辰零售",
+    phone: "13912345678",
+    email: "zhouchen@beichen.com",
+    status: "潜在",
+    tier: "企业",
+    lastFollow: "2026-07-15",
+    owner: "刘悦",
+    note: "正在比较三家供应商，重点关心门店数据同步和价格。",
+    timeline: ["2026-07-15 发送报价单", "2026-07-09 预约产品演示", "2026-07-01 官网线索入库"]
+  },
+  {
+    id: "c-1003",
+    name: "许诺",
+    company: "云帆教育",
+    phone: "13788990011",
+    email: "xunuo@yunfan.edu",
+    status: "流失风险",
+    tier: "成长",
+    lastFollow: "2026-07-08",
+    owner: "王岚",
+    note: "使用频率下降，需要安排客户成功回访，确认续费阻碍。",
+    timeline: ["2026-07-08 客户反馈使用率低", "2026-06-28 发送培训材料", "2026-06-20 完成续费提醒"]
+  },
+  {
+    id: "c-1004",
+    name: "沈墨",
+    company: "南星物流",
+    phone: "13655556666",
+    email: "shenmo@nanxing.io",
+    status: "活跃",
+    tier: "企业",
+    lastFollow: "2026-07-20",
+    owner: "陈安",
+    note: "本月新增 3 个仓库账号，可能存在扩容机会。",
+    timeline: ["2026-07-20 确认扩容需求", "2026-07-13 开通新仓库账号", "2026-07-05 完成季度回访"]
+  },
+  {
+    id: "c-1005",
+    name: "顾念",
+    company: "青柠医疗",
+    phone: "13522223333",
+    email: "gunian@limecare.cn",
+    status: "已流失",
+    tier: "试用",
+    lastFollow: "2026-06-29",
+    owner: "刘悦",
+    note: "试用期结束后未转化，主要原因是预算暂停。",
+    timeline: ["2026-06-29 标记为未转化", "2026-06-18 完成试用复盘", "2026-06-02 创建试用账号"]
+  },
+  {
+    id: "c-1006",
+    name: "陆白",
+    company: "曜石游戏",
+    phone: "13477778888",
+    email: "lubai@obsidian.games",
+    status: "活跃",
+    tier: "战略",
+    lastFollow: "2026-07-19",
+    owner: "王岚",
+    note: "计划接入海外团队，重点关注权限体系与英文界面。",
+    timeline: ["2026-07-19 讨论海外团队接入", "2026-07-10 开启技术评估", "2026-07-04 完成合同归档"]
+  }
+];
+
+const state = {
+  customers: [...initialCustomers],
+  query: "",
+  status: "all",
+  tier: "all",
+  editingId: null,
+  detailId: null,
+  deleteId: null
+};
+
+const elements = {
+  tableBody: document.getElementById("customerTableBody"),
+  tableWrap: document.getElementById("tableWrap"),
+  emptyState: document.getElementById("emptyState"),
+  searchInput: document.getElementById("searchInput"),
+  statusFilter: document.getElementById("statusFilter"),
+  tierFilter: document.getElementById("tierFilter"),
+  clearFiltersBtn: document.getElementById("clearFiltersBtn"),
+  emptyClearBtn: document.getElementById("emptyClearBtn"),
+  emptyAddBtn: document.getElementById("emptyAddBtn"),
+  emptyStateBtn: document.getElementById("emptyStateBtn"),
+  addCustomerBtn: document.getElementById("addCustomerBtn"),
+  resetDataBtn: document.getElementById("resetDataBtn"),
+  errorMode: document.getElementById("errorMode"),
+  customerDialog: document.getElementById("customerDialog"),
+  customerForm: document.getElementById("customerForm"),
+  formTitle: document.getElementById("formTitle"),
+  formModeLabel: document.getElementById("formModeLabel"),
+  formError: document.getElementById("formError"),
+  detailDialog: document.getElementById("detailDialog"),
+  detailName: document.getElementById("detailName"),
+  detailContent: document.getElementById("detailContent"),
+  detailTimeline: document.getElementById("detailTimeline"),
+  detailEditBtn: document.getElementById("detailEditBtn"),
+  confirmDialog: document.getElementById("confirmDialog"),
+  confirmText: document.getElementById("confirmText"),
+  confirmDeleteBtn: document.getElementById("confirmDeleteBtn"),
+  toastRegion: document.getElementById("toastRegion"),
+  statTotal: document.getElementById("statTotal"),
+  statActive: document.getElementById("statActive"),
+  statEnterprise: document.getElementById("statEnterprise"),
+  statFollow: document.getElementById("statFollow")
+};
+
+function getFilteredCustomers() {
+  const query = state.query.trim().toLowerCase();
+  return state.customers.filter((customer) => {
+    const matchesQuery = !query || [customer.name, customer.company, customer.email, customer.phone]
+      .some((value) => value.toLowerCase().includes(query));
+    const matchesStatus = state.status === "all" || customer.status === state.status;
+    const matchesTier = state.tier === "all" || customer.tier === state.tier;
+    return matchesQuery && matchesStatus && matchesTier;
+  });
+}
+
+function render() {
+  renderStats();
+  renderTable();
+}
+
+function renderStats() {
+  elements.statTotal.textContent = state.customers.length;
+  elements.statActive.textContent = state.customers.filter((item) => item.status === "活跃").length;
+  elements.statEnterprise.textContent = state.customers.filter((item) => ["战略", "企业"].includes(item.tier)).length;
+  elements.statFollow.textContent = state.customers.filter((item) => daysSince(item.lastFollow) >= 7).length;
+}
+
+function renderTable() {
+  const customers = getFilteredCustomers();
+  elements.tableBody.innerHTML = customers.map((customer) => `
+    <tr>
+      <td>
+        <div class="customer-cell">
+          <div class="avatar" aria-hidden="true">${escapeHtml(customer.name.slice(0, 1))}</div>
+          <div>
+            <strong>${escapeHtml(customer.name)}</strong>
+            <span>${escapeHtml(customer.company)}</span>
+          </div>
+        </div>
+      </td>
+      <td class="contact-cell">
+        <strong>${escapeHtml(customer.phone)}</strong>
+        <span>${escapeHtml(customer.email)}</span>
+      </td>
+      <td><span class="badge status-${customer.status}">${customer.status}</span></td>
+      <td><span class="badge tier">${customer.tier}</span></td>
+      <td>
+        <strong>${customer.lastFollow}</strong>
+        <div class="date-sub">${daysSince(customer.lastFollow)} 天前</div>
+      </td>
+      <td>
+        <div class="row-actions">
+          <button type="button" data-action="detail" data-id="${customer.id}">详情</button>
+          <button type="button" data-action="edit" data-id="${customer.id}">编辑</button>
+          <button class="delete" type="button" data-action="delete" data-id="${customer.id}">删除</button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+
+  const isEmpty = customers.length === 0;
+  elements.tableWrap.hidden = isEmpty;
+  elements.emptyState.hidden = !isEmpty;
+}
+
+function daysSince(dateString) {
+  const today = new Date("2026-07-21T00:00:00+08:00");
+  const date = new Date(`${dateString}T00:00:00+08:00`);
+  return Math.max(0, Math.round((today - date) / 86400000));
+}
+
+function openCustomerForm(customer = null) {
+  state.editingId = customer?.id ?? null;
+  elements.formTitle.textContent = customer ? "编辑客户" : "新增客户";
+  elements.formModeLabel.textContent = customer ? "编辑客户" : "新增客户";
+  elements.customerForm.name.value = customer?.name ?? "";
+  elements.customerForm.company.value = customer?.company ?? "";
+  elements.customerForm.phone.value = customer?.phone ?? "";
+  elements.customerForm.email.value = customer?.email ?? "";
+  elements.customerForm.status.value = customer?.status ?? "活跃";
+  elements.customerForm.tier.value = customer?.tier ?? "成长";
+  elements.customerForm.note.value = customer?.note ?? "";
+  setFormError("");
+  elements.customerDialog.showModal();
+}
+
+function saveCustomer(event) {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(elements.customerForm));
+  const error = validateCustomer(data);
+  if (error) {
+    setFormError(error);
+    return;
+  }
+
+  if (shouldSimulateError()) {
+    showToast("保存失败：模拟接口异常，请关闭错误开关后重试。", "error");
+    return;
+  }
+
+  if (state.editingId) {
+    state.customers = state.customers.map((customer) => customer.id === state.editingId
+      ? {
+          ...customer,
+          ...data,
+          timeline: [`2026-07-21 更新客户资料`, ...customer.timeline.slice(0, 2)]
+        }
+      : customer);
+    showToast("客户信息已更新。", "success");
+  } else {
+    state.customers = [
+      {
+        id: `c-${Date.now()}`,
+        ...data,
+        lastFollow: "2026-07-21",
+        owner: "当前用户",
+        timeline: ["2026-07-21 新增客户并创建跟进记录"]
+      },
+      ...state.customers
+    ];
+    showToast("客户已新增。", "success");
+  }
+
+  elements.customerDialog.close();
+  render();
+}
+
+function validateCustomer(data) {
+  if (!data.name.trim()) return "请填写客户姓名。";
+  if (!data.company.trim()) return "请填写公司名称。";
+  if (!/^1\d{10}$/.test(data.phone.trim())) return "请输入 11 位中国大陆手机号。";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) return "请输入有效邮箱地址。";
+  return "";
+}
+
+function setFormError(message) {
+  elements.formError.textContent = message;
+  elements.formError.hidden = !message;
+}
+
+function openDetail(id) {
+  const customer = findCustomer(id);
+  if (!customer) return;
+  state.detailId = id;
+  elements.detailName.textContent = `${customer.name} · ${customer.company}`;
+  elements.detailContent.innerHTML = [
+    ["手机号", customer.phone],
+    ["邮箱", customer.email],
+    ["客户状态", customer.status],
+    ["客户等级", customer.tier],
+    ["负责人", customer.owner],
+    ["最近跟进", customer.lastFollow],
+    ["备注", customer.note]
+  ].map(([label, value]) => `
+    <div class="detail-item ${label === "备注" ? "full" : ""}">
+      <span>${label}</span>
+      ${label === "备注" ? `<p>${escapeHtml(value)}</p>` : `<strong>${escapeHtml(value)}</strong>`}
+    </div>
+  `).join("");
+  elements.detailTimeline.innerHTML = customer.timeline.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  elements.detailDialog.showModal();
+}
+
+function openDeleteConfirm(id) {
+  const customer = findCustomer(id);
+  if (!customer) return;
+  state.deleteId = id;
+  elements.confirmText.textContent = `将删除「${customer.name} / ${customer.company}」。此操作用于原型演示，确认后会从当前列表移除。`;
+  elements.confirmDialog.showModal();
+}
+
+function deleteCustomer() {
+  if (!state.deleteId) return;
+  if (shouldSimulateError()) {
+    showToast("删除失败：模拟接口异常，客户数据未变更。", "error");
+    return;
+  }
+
+  state.customers = state.customers.filter((customer) => customer.id !== state.deleteId);
+  state.deleteId = null;
+  elements.confirmDialog.close();
+  render();
+  showToast("客户已删除。", "success");
+}
+
+function clearFilters() {
+  state.query = "";
+  state.status = "all";
+  state.tier = "all";
+  elements.searchInput.value = "";
+  elements.statusFilter.value = "all";
+  elements.tierFilter.value = "all";
+  render();
+}
+
+function triggerEmptyState() {
+  state.query = "__empty_demo__";
+  elements.searchInput.value = "__empty_demo__";
+  render();
+  showToast("已触发空状态，可点击清空筛选恢复。", "success");
+}
+
+function resetData() {
+  state.customers = [...initialCustomers];
+  clearFilters();
+  showToast("演示数据已重置。", "success");
+}
+
+function shouldSimulateError() {
+  return elements.errorMode.checked;
+}
+
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  elements.toastRegion.append(toast);
+  window.setTimeout(() => toast.remove(), 3200);
+}
+
+function findCustomer(id) {
+  return state.customers.find((customer) => customer.id === id);
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+elements.searchInput.addEventListener("input", (event) => {
+  state.query = event.target.value;
+  render();
+});
+
+elements.statusFilter.addEventListener("change", (event) => {
+  state.status = event.target.value;
+  render();
+});
+
+elements.tierFilter.addEventListener("change", (event) => {
+  state.tier = event.target.value;
+  render();
+});
+
+elements.tableBody.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const { action, id } = button.dataset;
+  if (action === "detail") openDetail(id);
+  if (action === "edit") openCustomerForm(findCustomer(id));
+  if (action === "delete") openDeleteConfirm(id);
+});
+
+elements.customerForm.addEventListener("submit", saveCustomer);
+elements.addCustomerBtn.addEventListener("click", () => openCustomerForm());
+elements.emptyAddBtn.addEventListener("click", () => openCustomerForm());
+elements.clearFiltersBtn.addEventListener("click", clearFilters);
+elements.emptyClearBtn.addEventListener("click", clearFilters);
+elements.emptyStateBtn.addEventListener("click", triggerEmptyState);
+elements.resetDataBtn.addEventListener("click", resetData);
+elements.confirmDeleteBtn.addEventListener("click", deleteCustomer);
+elements.detailEditBtn.addEventListener("click", () => {
+  const customer = findCustomer(state.detailId);
+  elements.detailDialog.close();
+  openCustomerForm(customer);
+});
+
+document.querySelectorAll("[data-close-modal]").forEach((button) => {
+  button.addEventListener("click", () => elements.customerDialog.close());
+});
+
+document.querySelectorAll("[data-close-detail]").forEach((button) => {
+  button.addEventListener("click", () => elements.detailDialog.close());
+});
+
+document.querySelectorAll("[data-close-confirm]").forEach((button) => {
+  button.addEventListener("click", () => elements.confirmDialog.close());
+});
+
+render();

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客户管理后台原型</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="后台导航">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <strong>ClientOS</strong>
+          <span>CRM Prototype</span>
+        </div>
+      </div>
+      <nav class="nav-list" aria-label="主导航">
+        <button class="nav-item active" type="button"><span>客户管理</span><small>CRM</small></button>
+        <button class="nav-item" type="button"><span>销售线索</span><small>Leads</small></button>
+        <button class="nav-item" type="button"><span>跟进任务</span><small>Tasks</small></button>
+        <button class="nav-item" type="button"><span>系统设置</span><small>Settings</small></button>
+      </nav>
+      <div class="sidebar-card">
+        <span class="eyebrow">面试展示重点</span>
+        <p>覆盖列表、筛选、新增、编辑、详情、删除确认、空状态和错误提示。</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">客户运营后台</p>
+          <h1>客户管理</h1>
+          <p class="subtle">用于演示 CRM 后台核心 CRUD 流程的高保真交互原型。</p>
+        </div>
+        <div class="topbar-actions">
+          <label class="switch">
+            <input id="errorMode" type="checkbox" />
+            <span>模拟接口错误</span>
+          </label>
+          <button id="resetDataBtn" class="btn secondary" type="button">重置数据</button>
+          <button id="addCustomerBtn" class="btn primary" type="button">新增客户</button>
+        </div>
+      </header>
+
+      <section class="stats-grid" aria-label="客户统计">
+        <article class="stat-card">
+          <span>客户总数</span>
+          <strong id="statTotal">0</strong>
+          <small>当前列表数据</small>
+        </article>
+        <article class="stat-card">
+          <span>活跃客户</span>
+          <strong id="statActive">0</strong>
+          <small>状态为活跃</small>
+        </article>
+        <article class="stat-card">
+          <span>高价值客户</span>
+          <strong id="statEnterprise">0</strong>
+          <small>企业 / 战略等级</small>
+        </article>
+        <article class="stat-card warning">
+          <span>待跟进</span>
+          <strong id="statFollow">0</strong>
+          <small>7 天内未跟进</small>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>客户列表</h2>
+            <p class="subtle">支持关键词搜索、状态筛选、等级筛选和快速查看详情。</p>
+          </div>
+          <button id="emptyStateBtn" class="btn ghost" type="button">触发空状态</button>
+        </div>
+
+        <div class="filters" role="search">
+          <label>
+            <span>关键词</span>
+            <input id="searchInput" type="search" placeholder="搜索姓名、公司、邮箱或手机号" />
+          </label>
+          <label>
+            <span>客户状态</span>
+            <select id="statusFilter">
+              <option value="all">全部状态</option>
+              <option value="活跃">活跃</option>
+              <option value="潜在">潜在</option>
+              <option value="流失风险">流失风险</option>
+              <option value="已流失">已流失</option>
+            </select>
+          </label>
+          <label>
+            <span>客户等级</span>
+            <select id="tierFilter">
+              <option value="all">全部等级</option>
+              <option value="战略">战略</option>
+              <option value="企业">企业</option>
+              <option value="成长">成长</option>
+              <option value="试用">试用</option>
+            </select>
+          </label>
+          <button id="clearFiltersBtn" class="btn secondary" type="button">清空筛选</button>
+        </div>
+
+        <div id="tableWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>客户</th>
+                <th>联系方式</th>
+                <th>状态</th>
+                <th>等级</th>
+                <th>最近跟进</th>
+                <th class="right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="customerTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-icon">∅</div>
+          <h3>暂无符合条件的客户</h3>
+          <p>可以清空筛选条件，或新增一个客户来继续演示流程。</p>
+          <div class="empty-actions">
+            <button id="emptyClearBtn" class="btn secondary" type="button">清空筛选</button>
+            <button id="emptyAddBtn" class="btn primary" type="button">新增客户</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="customerDialog" class="modal">
+    <form id="customerForm" method="dialog" novalidate>
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="formModeLabel">新增客户</p>
+          <h2 id="formTitle">新增客户</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="关闭">×</button>
+      </div>
+
+      <div class="form-grid">
+        <label>
+          <span>客户姓名 *</span>
+          <input id="nameInput" name="name" required placeholder="例如：林夏" />
+        </label>
+        <label>
+          <span>公司名称 *</span>
+          <input id="companyInput" name="company" required placeholder="例如：星河科技" />
+        </label>
+        <label>
+          <span>手机号 *</span>
+          <input id="phoneInput" name="phone" required placeholder="例如：13800138000" />
+        </label>
+        <label>
+          <span>邮箱 *</span>
+          <input id="emailInput" name="email" required placeholder="name@example.com" />
+        </label>
+        <label>
+          <span>客户状态</span>
+          <select id="statusInput" name="status">
+            <option>活跃</option>
+            <option>潜在</option>
+            <option>流失风险</option>
+            <option>已流失</option>
+          </select>
+        </label>
+        <label>
+          <span>客户等级</span>
+          <select id="tierInput" name="tier">
+            <option>战略</option>
+            <option>企业</option>
+            <option>成长</option>
+            <option>试用</option>
+          </select>
+        </label>
+        <label class="full">
+          <span>备注</span>
+          <textarea id="noteInput" name="note" rows="4" placeholder="记录客户背景、需求、下一步动作"></textarea>
+        </label>
+      </div>
+      <p id="formError" class="form-error" hidden></p>
+      <div class="modal-actions">
+        <button class="btn secondary" type="button" data-close-modal>取消</button>
+        <button class="btn primary" type="submit">保存客户</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog" class="modal detail-modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">客户详情</p>
+        <h2 id="detailName">客户详情</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-detail aria-label="关闭">×</button>
+    </div>
+    <div id="detailContent" class="detail-content"></div>
+    <div class="timeline">
+      <h3>最近跟进</h3>
+      <ol id="detailTimeline"></ol>
+    </div>
+    <div class="modal-actions">
+      <button id="detailEditBtn" class="btn secondary" type="button">编辑客户</button>
+      <button class="btn primary" type="button" data-close-detail>完成</button>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="modal confirm-modal">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow danger">删除确认</p>
+        <h2>确认删除客户？</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close-confirm aria-label="关闭">×</button>
+    </div>
+    <p id="confirmText" class="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="btn secondary" type="button" data-close-confirm>取消</button>
+      <button id="confirmDeleteBtn" class="btn danger" type="button">确认删除</button>
+    </div>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+</html>
