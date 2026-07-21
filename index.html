@@ -102,6 +102,15 @@
               <option value="试用">试用</option>
             </select>
           </label>
+          <label>
+            <span>最近跟进开始</span>
+            <input id="followStartFilter" type="date" />
+          </label>
+          <label>
+            <span>最近跟进结束</span>
+            <input id="followEndFilter" type="date" />
+          </label>
+          <button id="staleFollowBtn" class="btn secondary" type="button">7天未跟进</button>
           <button id="clearFiltersBtn" class="btn secondary" type="button">清空筛选</button>
         </div>
 
@@ -180,6 +189,10 @@
             <option>成长</option>
             <option>试用</option>
           </select>
+        </label>
+        <label>
+          <span>最近跟进时间 *</span>
+          <input id="lastFollowInput" name="lastFollow" type="date" required />
         </label>
         <label class="full">
           <span>备注</span>

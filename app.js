@@ -84,6 +84,9 @@ const state = {
   query: "",
   status: "all",
   tier: "all",
+  followStart: "",
+  followEnd: "",
+  staleOnly: false,
   editingId: null,
   detailId: null,
   deleteId: null
@@ -96,6 +99,9 @@ const elements = {
   searchInput: document.getElementById("searchInput"),
   statusFilter: document.getElementById("statusFilter"),
   tierFilter: document.getElementById("tierFilter"),
+  followStartFilter: document.getElementById("followStartFilter"),
+  followEndFilter: document.getElementById("followEndFilter"),
+  staleFollowBtn: document.getElementById("staleFollowBtn"),
   clearFiltersBtn: document.getElementById("clearFiltersBtn"),
   emptyClearBtn: document.getElementById("emptyClearBtn"),
   emptyAddBtn: document.getElementById("emptyAddBtn"),
@@ -130,7 +136,10 @@ function getFilteredCustomers() {
       .some((value) => value.toLowerCase().includes(query));
     const matchesStatus = state.status === "all" || customer.status === state.status;
     const matchesTier = state.tier === "all" || customer.tier === state.tier;
-    return matchesQuery && matchesStatus && matchesTier;
+    const matchesFollowStart = !state.followStart || customer.lastFollow >= state.followStart;
+    const matchesFollowEnd = !state.followEnd || customer.lastFollow <= state.followEnd;
+    const matchesStale = !state.staleOnly || daysSince(customer.lastFollow) >= 7;
+    return matchesQuery && matchesStatus && matchesTier && matchesFollowStart && matchesFollowEnd && matchesStale;
   });
 }
 
@@ -200,6 +209,7 @@ function openCustomerForm(customer = null) {
   elements.customerForm.email.value = customer?.email ?? "";
   elements.customerForm.status.value = customer?.status ?? "活跃";
   elements.customerForm.tier.value = customer?.tier ?? "成长";
+  elements.customerForm.lastFollow.value = customer?.lastFollow ?? "2026-07-21";
   elements.customerForm.note.value = customer?.note ?? "";
   setFormError("");
   elements.customerDialog.showModal();
@@ -222,10 +232,10 @@ function saveCustomer(event) {
   if (state.editingId) {
     state.customers = state.customers.map((customer) => customer.id === state.editingId
       ? {
-          ...customer,
-          ...data,
-          timeline: [`2026-07-21 更新客户资料`, ...customer.timeline.slice(0, 2)]
-        }
+        ...customer,
+        ...data,
+        timeline: [`2026-07-21 更新客户资料，最近跟进时间调整为 ${data.lastFollow}`, ...customer.timeline.slice(0, 2)]
+      }
       : customer);
     showToast("客户信息已更新。", "success");
   } else {
@@ -233,9 +243,8 @@ function saveCustomer(event) {
       {
         id: `c-${Date.now()}`,
         ...data,
-        lastFollow: "2026-07-21",
         owner: "当前用户",
-        timeline: ["2026-07-21 新增客户并创建跟进记录"]
+        timeline: [`${data.lastFollow} 新增客户并创建跟进记录`]
       },
       ...state.customers
     ];
@@ -251,6 +260,11 @@ function validateCustomer(data) {
   if (!data.company.trim()) return "请填写公司名称。";
   if (!/^1\d{10}$/.test(data.phone.trim())) return "请输入 11 位中国大陆手机号。";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) return "请输入有效邮箱地址。";
+  const duplicated = state.customers.find((customer) => customer.id !== state.editingId
+    && (customer.phone === data.phone.trim() || customer.email === data.email.trim()));
+  if (duplicated) return `该手机号或邮箱已属于客户「${duplicated.name}」，请避免重复建档。`;
+  if (!data.lastFollow) return "请选择最近跟进时间。";
+  if (data.lastFollow > "2026-07-21") return "最近跟进时间不能晚于今天。";
   return "";
 }
 
@@ -308,9 +322,15 @@ function clearFilters() {
   state.query = "";
   state.status = "all";
   state.tier = "all";
+  state.followStart = "";
+  state.followEnd = "";
+  state.staleOnly = false;
   elements.searchInput.value = "";
   elements.statusFilter.value = "all";
   elements.tierFilter.value = "all";
+  elements.followStartFilter.value = "";
+  elements.followEndFilter.value = "";
+  elements.staleFollowBtn.classList.remove("active-filter");
   render();
 }
 
@@ -319,6 +339,13 @@ function triggerEmptyState() {
   elements.searchInput.value = "__empty_demo__";
   render();
   showToast("已触发空状态，可点击清空筛选恢复。", "success");
+}
+
+function applyStaleFollowFilter() {
+  state.staleOnly = !state.staleOnly;
+  elements.staleFollowBtn.classList.toggle("active-filter", state.staleOnly);
+  render();
+  showToast(state.staleOnly ? "已筛选 7 天内未跟进客户。" : "已取消未跟进筛选。", "success");
 }
 
 function resetData() {
@@ -367,6 +394,26 @@ elements.tierFilter.addEventListener("change", (event) => {
   render();
 });
 
+elements.followStartFilter.addEventListener("change", (event) => {
+  state.followStart = event.target.value;
+  if (state.followEnd && state.followStart > state.followEnd) {
+    showToast("开始日期不能晚于结束日期。", "error");
+    state.followStart = "";
+    elements.followStartFilter.value = "";
+  }
+  render();
+});
+
+elements.followEndFilter.addEventListener("change", (event) => {
+  state.followEnd = event.target.value;
+  if (state.followStart && state.followStart > state.followEnd) {
+    showToast("结束日期不能早于开始日期。", "error");
+    state.followEnd = "";
+    elements.followEndFilter.value = "";
+  }
+  render();
+});
+
 elements.tableBody.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -381,6 +428,7 @@ elements.addCustomerBtn.addEventListener("click", () => openCustomerForm());
 elements.emptyAddBtn.addEventListener("click", () => openCustomerForm());
 elements.clearFiltersBtn.addEventListener("click", clearFilters);
 elements.emptyClearBtn.addEventListener("click", clearFilters);
+elements.staleFollowBtn.addEventListener("click", applyStaleFollowFilter);
 elements.emptyStateBtn.addEventListener("click", triggerEmptyState);
 elements.resetDataBtn.addEventListener("click", resetData);
 elements.confirmDeleteBtn.addEventListener("click", deleteCustomer);

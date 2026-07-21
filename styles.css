@@ -224,6 +224,12 @@ h3 {
   background: var(--surface-soft);
 }
 
+.btn.active-filter {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
 .btn.danger {
   background: var(--danger);
   color: #ffffff;
@@ -349,7 +355,7 @@ textarea:focus {
 }
 
 .filters label:not(:first-child) {
-  flex: 0 1 170px;
+  flex: 0 1 168px;
 }
 
 .table-wrap {
